@@ -436,7 +436,7 @@ async function flushAccountMediaCleanup(env:Env,origin:URL){
 export default {
   // Cron Trigger keeps Render's free instance warm without a browser session.
   // /health is lightweight and intentionally does not query Neon.
-  async scheduled(_event: unknown, env: Env): Promise<void> {
+  async scheduled(event: {scheduledTime?: number} | null, env: Env): Promise<void> {
     if (!env.API_ORIGIN) return;
     try {
       const origin = new URL(env.API_ORIGIN);
@@ -458,7 +458,11 @@ export default {
       console.warn('Uorqui API keepalive could not connect',
         error instanceof Error ? error.name : 'unknown error');
     }
-    // Run durable media cleanup independently of user sessions.
+    // The 10-minute health ping remains database-free. Batch durable media
+    // cleanup every 30 minutes, aligned with the default email poll, rather
+    // than waking the database on every keepalive. Jobs remain durable.
+    const scheduledAt = event?.scheduledTime ?? Date.now();
+    if (new Date(scheduledAt).getUTCMinutes() % 30 !== 0) return;
     try{
       const origin=new URL(env.API_ORIGIN);
       if(origin.protocol==='https:'&&!origin.username&&!origin.password)

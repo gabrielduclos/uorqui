@@ -10,7 +10,8 @@ Após conectar o Render ao GitHub, importe o Blueprint para o repositório `gabr
 
 - **Build:** `npm install --include=dev --no-audit --no-fund && npm run build -w @uorqui/api`
 - **Start:** `node apps/api/dist/server.js`
-- **Health:** `/health/ready` — exige configuração da autenticação e conexão Neon com as duas migrações. `/health/db` verifica somente o banco.
+- **Health periódico do Render:** `/health` — verifica o processo sem consultar o banco. Use `/health/ready` explicitamente após o deploy para verificar a autenticação e o banco migrado; `/health/db` verifica somente o banco. Se o Blueprint não sincronizar automaticamente, configure o Health Check Path do serviço como `/health` no Render.
+- Neon Free: a consulta de e-mails ocorre a cada 15 minutos por padrão (ajustável por `MAIL_POLL_INTERVAL_MS`, com impacto no consumo); as tentativas duráveis de exclusão de mídias no R2 ocorrem a cada 30 minutos, alinhadas às consultas de e-mail. O keepalive de 10 minutos continua chamando `/health`. Avisos de e-mail e a remoção física de arquivos podem levar esses intervalos; o acesso manual ao e-mail e a autorização de exclusão da conta permanecem inalterados. Monitore as horas ativas e CU-hours do Neon após o deploy.
 - **Node:** versão 22; `NODE_ENV=production`
 - **Cadastro de desenvolvimento:** `ENABLE_DEV_SIGNUP=false` em produção. Cadastro público exige configuração de e-mail e antiabuso e habilitação explícita.
 

@@ -6,6 +6,12 @@ The Uorqui social platform uses [Semantic Versioning](https://semver.org/) for i
 
 All subsequent changes must increase the version in all three npm manifests and update both changelogs. See [release policy](docs/en/versions.md).
 
+## [0.1.0-beta.52] — 2026-12-02
+
+- **Neon compute conservation:** separate periodic Render liveness from database readiness; align background mail polling (15 minutes by default) and durable R2 cleanup (30 minutes); release PostgreSQL LISTEN connections when the last SSE subscriber disconnects, including disconnect during community subscription setup.
+- **Tradeoff:** background mail notifications and physical R2 erasure may take longer; foreground operations and authenticated data access remain unchanged. No database migration or deletion.
+- **Verification:** regression coverage for background scheduling and listener lifecycle; check actual Render health path and Neon idle behavior after deployment.
+
 ## [0.1.0-beta.51] — 2026-11-13
 
 - **Notification navigation:** system notification clicks focus the existing app and open their destination internally, including background mobile, installed PWA and desktop windows. The app acknowledges receipt through a MessageChannel; an unresponsive/suspended client falls back to URL navigation after three seconds, and a closed app opens from its deep link.

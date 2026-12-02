@@ -12,6 +12,13 @@ let starting:Promise<void>|null=null;
 let retry:ReturnType<typeof setTimeout>|null=null;
 let closing=false;
 
+function releaseIdleListener(){
+  if(subscribers.size!==0)return;
+  if(retry){clearTimeout(retry);retry=null;}
+  const existing=listener;listener=null;
+  if(existing)void existing.end().catch(()=>{});
+}
+
 function retryListener(){
   if(closing||retry||subscribers.size===0)return;
   retry=setTimeout(()=>{retry=null;void ensureListener().catch(()=>retryListener());},3000);
@@ -48,7 +55,8 @@ async function ensureListener(){
       connection.on('error',disconnected);connection.on('end',disconnected);
       await connection.connect();
       await connection.query('LISTEN '+CHANNEL);
-      listener=connection;
+      if(closing||subscribers.size===0){await connection.end().catch(()=>{});}
+      else listener=connection;
     }catch{await connection.end().catch(()=>{});retryListener();}
     finally{starting=null;}
   })();
@@ -61,7 +69,7 @@ export async function subscribeCommunityEvents(communityIds:string[],userId:stri
   const entry:Subscriber={communities:new Set(communityIds),userId,callback};
   subscribers.add(entry);
   await ensureListener().catch(()=>retryListener());
-  return ()=>{subscribers.delete(entry);};
+  return ()=>{subscribers.delete(entry);releaseIdleListener();};
 }
 
 /** One cluster-wide notification per change; never include message text or identity fields. */

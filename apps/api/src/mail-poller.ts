@@ -97,8 +97,8 @@ async function pollAccount(account: Account) {
 }
 
 export function startMailInboxPolling(app: FastifyInstance) {
-  const configured = Number(process.env.MAIL_POLL_INTERVAL_MS ?? 120_000);
-  const interval = Number.isSafeInteger(configured) ? Math.max(60_000,Math.min(configured,3_600_000)) : 120_000;
+  const configured = Number(process.env.MAIL_POLL_INTERVAL_MS ?? 900_000);
+  const interval = Number.isSafeInteger(configured) ? Math.max(60_000,Math.min(configured,3_600_000)) : 900_000;
   let running = false, stopped = false;
   const retryAfter = new Map<string,number>();
   const tick = async () => {
@@ -126,12 +126,21 @@ export function startMailInboxPolling(app: FastifyInstance) {
       app.log.warn('Mail polling unavailable; check schema migration and provider status');
     } finally { running = false; }
   };
-  const initial = setTimeout(()=>void tick(),15_000);
-  const periodic = setInterval(()=>void tick(),interval);
-  initial.unref(); periodic.unref();
+  // Align background scans to wall-clock boundaries so the Worker media
+  // cleanup can share the same Neon wake windows. Do not continuously poll
+  // inside Neon's five-minute idle timeout on the free plan.
+  let periodic: ReturnType<typeof setTimeout> | undefined;
+  function scheduleNext() {
+    if (stopped) return;
+    periodic = setTimeout(() => {
+      scheduleNext();
+      void tick();
+    }, interval - (Date.now() % interval));
+    periodic.unref();
+  }
+  scheduleNext();
   app.addHook('onClose',async()=>{
     stopped = true;
-    clearTimeout(initial);
-    clearInterval(periodic);
+    if (periodic) clearTimeout(periodic);
   });
 }

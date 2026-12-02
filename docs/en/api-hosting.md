@@ -8,7 +8,8 @@ Root-level `render.yaml` configures a **separate** `uorqui-social-api` Node serv
 
 - Build: `npm install --include=dev --no-audit --no-fund && npm run build -w @uorqui/api`
 - Start: `node apps/api/dist/server.js`
-- Health check: `/health/ready`; validates Better Auth configuration, Neon access and both Drizzle migrations. `/health/db` checks only the database.
+- Render periodic health check: `/health` (process liveness, no database access). Keep `/health/ready` for explicit post-deploy checks of authentication configuration and the migrated database; `/health/db` checks only the database. If the Blueprint is not auto-synced, set the service Health Check Path to `/health` in Render.
+- Neon Free: mail scans default to 15 minutes (override with `MAIL_POLL_INTERVAL_MS`, which can increase compute usage); durable R2 account-erasure retries run every 30 minutes, aligned with mail scans. The 10-minute Worker keepalive still calls `/health`. Email alerts and physical media cleanup can be delayed by these intervals; foreground mail access and account deletion authorization are unchanged. Monitor Neon active time and CU-hours after deployment.
 - Node 22, `NODE_ENV=production`, `ENABLE_DEV_SIGNUP=false`.
 
 The Render dashboard supplies `DATABASE_URL` privately (`sync: false`); `AUTH_SECRET` can be generated as an environment secret (`generateValue: true`). Never commit database credentials. The canonical frontend origin is configured using `AUTH_BASE_URL` and `WEB_ORIGIN`. Cloudflare confirmed the current canonical domain `https://uorqui.app` points to Worker `main` on November 1, 2026. Keep `WEB_EXTRA_ORIGINS` restricted to explicitly approved origins as needed. Coordinate and verify any changes to `AUTH_BASE_URL` and `WEB_ORIGIN` together.
