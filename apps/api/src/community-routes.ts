@@ -126,7 +126,9 @@ export function registerCommunityRoutes(app:FastifyInstance, readSession:Session
               .then(gate=>{if(gate==='allowed')send();}).catch(()=>{});
           }else send();
         });
-      if(response.destroyed){finish();return;}
+      // A disconnect during the asynchronous subscription may have already
+      // run finish() with the placeholder unsubscribe. Release the real one.
+      if(ended||response.destroyed){unsubscribe();finish();return;}
       write('retry: 2000\n\n');
       write('event: ready\ndata: {}\n\n');
     }catch(error){request.log.error({err:error},'Community events');if(!reply.sent)return reply.code(503).send({error:'Unavailable'});}

@@ -16,6 +16,14 @@ let starting: Promise<void> | null = null;
 let retry: ReturnType<typeof setTimeout> | null = null;
 let closing = false;
 
+function releaseIdleListener() {
+  if (subscribers.size !== 0) return;
+  if (retry) { clearTimeout(retry); retry = null; }
+  const current = listener;
+  listener = null;
+  if (current) void current.end().catch(() => {});
+}
+
 function scheduleRetry() {
   if (closing || retry || subscribers.size === 0) return;
   retry = setTimeout(() => {
@@ -61,7 +69,12 @@ async function ensureListener(): Promise<void> {
       connection.on('end', disconnected);
       await connection.connect();
       await connection.query('LISTEN ' + CHANNEL);
-      listener = connection;
+      // A browser can disconnect while LISTEN is still being established.
+      if (closing || subscribers.size === 0) {
+        await connection.end().catch(() => {});
+      } else {
+        listener = connection;
+      }
     } catch {
       await connection.end().catch(() => {});
       scheduleRetry();
@@ -82,6 +95,7 @@ export async function subscribeDmEvents(userId: string, callback: Subscriber): P
     const current = subscribers.get(userId);
     current?.delete(callback);
     if (current?.size === 0) subscribers.delete(userId);
+    releaseIdleListener();
   };
 }
 

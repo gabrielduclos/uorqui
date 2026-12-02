@@ -6,6 +6,12 @@ O novo Uorqui utiliza [versionamento semântico](https://semver.org/lang/pt-BR/)
 
 Mudanças posteriores ao marco exigem aumento de versão nos três manifestos npm e atualização dos changelogs. Ver [política de versões](docs/pt-BR/versoes.md).
 
+## [0.1.0-beta.52] — 02/12/2026
+
+- **Economia de computação do Neon:** separa health periódico do Render da prontidão do banco; alinha consultas de e-mail (15 minutos por padrão) e limpeza durável do R2 (30 minutos); libera conexões PostgreSQL LISTEN após a última desconexão SSE, inclusive durante a assinatura de eventos de comunidade.
+- **Impacto:** avisos de e-mail e remoção física no R2 podem demorar mais; operações manuais e autorização permanecem inalteradas. Sem migração ou exclusão de dados.
+- **Verificação:** cobertura de regressão de agendamento e ciclo de vida dos listeners; conferir o health real no Render e a suspensão do Neon após publicação.
+
 ## [0.1.0-beta.51] — 13/11/2026
 
 - **Navegação de notificações:** o clique no aviso do sistema traz o app aberto para frente e abre o destino internamente, inclusive em segundo plano no celular, PWA instalado e desktop. O app confirma o recebimento por MessageChannel; se estiver suspenso/sem resposta por três segundos, usa navegação por URL. Com o app fechado, abre pelo link de destino.

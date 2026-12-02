@@ -55,6 +55,8 @@ jobs:
         run: node --test apps/api/test/meeting-one-hour.test.mjs
       - name: Test one-use channel invite authorization and migration shape
         run: node --test apps/api/test/restricted-channel-invites.test.mjs
+      - name: Test Neon idle and background job policy
+        run: node --test apps/api/test/neon-idle-regression.test.mjs
       - name: Test backend unread mail notification synchronization
         run: node --test apps/api/test/mail-unread-notifications.test.mjs
       - name: Test anonymized per-account session traffic metrics
